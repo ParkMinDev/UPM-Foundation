@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace ParkMinDev.UPM.Foundation.Components
@@ -50,7 +49,9 @@ namespace ParkMinDev.UPM.Foundation.Components
 			if (_camera == null)
 				_camera = GetComponent<Camera>();
 
-			Vector2Int outputSize = GetOutputSize();
+			if (!TryGetOutputSize(out Vector2Int outputSize))
+				return;
+
 
 			float outputAspect = outputSize.x / (float)outputSize.y;
 			float targetAspect = Mathf.Max(1, _targetWidth) /
@@ -66,25 +67,29 @@ namespace ParkMinDev.UPM.Foundation.Components
 			}
 		}
 
-		Vector2Int GetOutputSize() {
+		bool TryGetOutputSize(out Vector2Int outputSize) {
 			if (_camera.targetTexture != null) {
-				return new Vector2Int(
+				outputSize = new Vector2Int(
 					_camera.targetTexture.width,
 					_camera.targetTexture.height
 				);
+				return 0 < outputSize.x && 0 < outputSize.y;
 			}
 
-			if (Application.isEditor)
-				return new Vector2Int(Mathf.Max(1, _editorWidth), Mathf.Max(1, _editorHeight));
+			if (Application.isEditor) {
+				outputSize = new Vector2Int(Mathf.Max(1, _editorWidth), Mathf.Max(1, _editorHeight));
+				return true;
+			}
 
 			int displayIndex = _camera.targetDisplay;
 			if (0 <= displayIndex && displayIndex < Display.displays.Length) {
 				Display display = Display.displays[displayIndex];
-				if (0 < display.renderingWidth && 0 < display.renderingHeight)
-					return new Vector2Int(display.renderingWidth, display.renderingHeight);
+				outputSize = new Vector2Int(display.renderingWidth, display.renderingHeight);
+				return 0 < outputSize.x && 0 < outputSize.y;
 			}
 
-			throw new InvalidOperationException("Unable to determine output size: no valid render target, editor size, or display resolution available.");
+			outputSize = default;
+			return false;
 		}
 	}
 }
